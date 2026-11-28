@@ -161,11 +161,12 @@ jobs:
           SOURCE="${{ steps.resolve.outputs.SOURCE }}"
           PREFIX="${{ steps.resolve.outputs.PREFIX }}"
           BASENAME="${{ steps.resolve.outputs.BASENAME }}"
+          FILENAME="${{ steps.resolve.outputs.FILENAME }}"
           ERA="${{ steps.resolve.outputs.ERA }}"
           BASENAME="${BASENAME%.tex}"
 
           cat pipeline/stages/cpp-spec-distiller.md > scratchpad/combined_distill_prompt.md
-          printf '\n\n## Target Standard Era: %s\n## Raw ISO Specification Source (%s)\n```latex\n' "ERA" "BASENAME" >> scratchpad/combined_distill_prompt.md
+          printf '\n\n## Target Standard Era: %s\n## Raw ISO Specification Source (%s)\n```latex\n' "$ERA" "$BASENAME" >> scratchpad/combined_distill_prompt.md
           head -n 900 scratchpad/cleaned_spec.txt >> scratchpad/combined_distill_prompt.md
           printf '\n```\n' >> scratchpad/combined_distill_prompt.md
 
@@ -173,6 +174,7 @@ jobs:
             -m ".cache/models/$MODEL_FILE" \
             -f scratchpad/combined_distill_prompt.md \
             -st \
+            --no-conversation \
             --temp 0.0 \
             --repeat-penalty 1.15 \
             -n 1200 \
@@ -184,7 +186,7 @@ jobs:
             > scratchpad/raw_distill.txt
 
           # Extract starting from the first ### heading and strip the llama.cpp stats footer
-          awk '/^### A\./{flag=1} /^\[ Prompt:/{flag=0} flag' scratchpad/raw_distill.txt > "scratchpad/distilled-${PREFIX}-${BASENAME}.md"
+          awk '/^##+ /{flag=1} /^\[ Prompt:|^Exiting\.\.\./{flag=0} flag' scratchpad/raw_distill.txt > "scratchpad/distilled-${PREFIX}-${BASENAME}.md"
           if [ ! -s "scratchpad/distilled-${PREFIX}-${BASENAME}.md" ]; then
             cp scratchpad/raw_distill.txt "scratchpad/distilled-${PREFIX}-${BASENAME}.md"
           fi
